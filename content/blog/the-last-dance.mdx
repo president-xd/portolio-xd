@@ -1,0 +1,80 @@
+## The clue is in the setup
+
+The Last Dance uses ChaCha20 to encrypt a message and a flag. The cipher itself is not the weak point. The challenge starts a fresh cipher instance for each message but gives both instances the same key and nonce.
+
+The source generates one key and one nonce, then passes them into both encryption calls:
+
+```python
+key, iv = os.urandom(32), os.urandom(12)
+
+encrypted_message = encryptMessage(message, key, iv)
+encrypted_flag = encryptMessage(FLAG, key, iv)
+```
+
+Inside `encryptMessage`, a new cipher is created each time. In this source it uses the global `iv`, which is also the value passed as the nonce argument.
+
+```python
+def encryptMessage(message, key, nonce):
+    cipher = ChaCha20.new(key=key, nonce=iv)
+    return cipher.encrypt(message)
+```
+
+Both messages therefore begin at the same point in the same keystream. That is the opening we need.
+
+## What a keystream does
+
+A stream cipher combines plaintext with a stream of bytes using XOR. Think of XOR as an operation that undoes itself when applied twice with the same value.
+
+```text
+ciphertext = plaintext XOR keystream
+keystream  = ciphertext XOR plaintext
+plaintext  = ciphertext XOR keystream
+```
+
+The challenge includes the full plaintext of the ordinary message in its source. It also provides that message’s ciphertext. With both pieces available, we can recover the corresponding keystream bytes directly.
+
+<Callout kind="note" title="We are not recovering the key">
+The solution recovers bytes from one keystream. It does not reveal the ChaCha20 key or let us decrypt messages encrypted under a different nonce.
+</Callout>
+
+## Recover the overlapping bytes
+
+The solution converts the supplied ciphertexts from hexadecimal to bytes. It then XORs the known message with its ciphertext:
+
+```python
+keystream = bytes(
+    c ^ p
+    for c, p in zip(ciphertext_msg, plaintext_msg)
+)
+
+flag = bytes(
+    c ^ k
+    for c, k in zip(ciphertext_flag, keystream)
+)
+
+print(flag.decode())
+```
+
+The first loop removes the known plaintext, leaving the keystream. The second removes that same keystream from the flag ciphertext.
+
+The length matters. `zip` stops at the shorter input, so this method only reveals bytes covered by the known plaintext. In this challenge, the known message is long enough to cover the whole flag.
+
+The recovered output is:
+
+```text
+HTB{und3r57AnD1n9_57R3aM_C1PH3R5_15_51mPl3_a5_7Ha7}
+```
+
+## Why the random key did not help
+
+The key was randomly generated. The problem was using the same key and nonce again from the beginning. A strong cipher cannot compensate for that repeated input.
+
+The nonce does not need to be secret. It needs to be used correctly. For a given key, each separate encryption must use a nonce that has not already been used with that key.
+
+<Callout kind="fix" title="Make nonce handling part of the design">
+Use an established authenticated encryption API, give each message a unique nonce under its key, and store the nonce with the ciphertext. Authentication is useful too, but it does not make nonce reuse safe.
+</Callout>
+
+## Source files
+
+The [challenge source](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/the-last-dance/source.py) and [solution](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/the-last-dance/solution.py) are in my Writeups repository. This explanation follows the same XOR recovery used by that solution.

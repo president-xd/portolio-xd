@@ -1,0 +1,74 @@
+## Start at the request
+
+Go Brr has two small services: a Flask frontend and a Go authentication service. The interesting part is the handoff between them. They look at the same request body but do not agree on what it means.
+
+Flask expects JSON with a `username` and `password`. It checks that those fields exist, then sends the data to the Go service as JSON. If Go replies with the exact text `"Authorized"`, Flask marks the session as an admin.
+
+```python
+check = requests.post(auth_service_url, json=data).text
+if check == '"Authorized"':
+    session['is_admin'] = True
+    return "Authorized"
+```
+
+This makes the Go response the deciding factor. To understand the login, we need to follow the data into that service.
+
+## One field, two different rules
+
+Here is the user structure in the challenge source:
+
+```go
+type User struct {
+    Username string `json:"username" xml:"username"`
+    Password string `json:"password" xml:"password"`
+    IsAdmin  bool   `json:"-" xml:"-,omitempty"`
+}
+```
+
+The JSON tag tells the JSON decoder to ignore `IsAdmin`. The XML tag looks similar, but it does something different. With `,omitempty` attached, the field can be matched by an XML element whose local name is `-`.
+
+That detail only matters because of the next decision: Go tries XML decoding **before** JSON decoding.
+
+```go
+if err := xml.Unmarshal(body, &user); err != nil {
+    if err := json.Unmarshal(body, &user); err != nil {
+        http.Error(w, "Invalid data format", http.StatusBadRequest)
+        return
+    }
+}
+```
+
+<Callout kind="tip" title="Follow the decoder, not the header">
+Flask sends JSON, but the Go handler chooses its parser by trying XML first. The sender’s choice does not force the receiver to interpret the body the same way.
+</Callout>
+
+## The solution
+
+The solution in my repository puts an XML fragment inside the JSON username:
+
+```json
+{
+  "username": "<User><A:->true</A:-></User>",
+  "password": "anything"
+}
+```
+
+To Flask, this is a JSON object with both required fields. In the Go decoder used by the challenge, the embedded XML can be read from the body. The `A:` prefix gives the element the local name that maps to the admin field.
+
+Once `IsAdmin` becomes true, Go returns the authorization response. Flask then sets the session flag. The solution keeps that session cookie and requests `/admin`, where the challenge serves its flag.
+
+There is no password guessing here. The two services disagree about how to interpret input, and the final authorization decision depends on that disagreement.
+
+## What I take from this
+
+The first fix is to accept one explicit format at this endpoint. Decode it once, reject data that does not match the expected schema, and avoid silently falling back to another parser.
+
+The second fix is more fundamental: request data should not decide whether a user is an admin. That decision belongs in server-controlled account or session state.
+
+<Callout kind="fix" title="Keep authorization separate from input">
+Even a strict parser cannot make a client-supplied admin flag trustworthy. The server needs to decide the user’s permissions after checking their identity.
+</Callout>
+
+## Source files
+
+This write-up follows the [Flask service](https://github.com/president-xd/Writeups/blob/main/BlackHatMEA/2025/Qualification/Web/Go_Brr/app.py), [Go handler](https://github.com/president-xd/Writeups/blob/main/BlackHatMEA/2025/Qualification/Web/Go_Brr/app.go), and [solution script](https://github.com/president-xd/Writeups/blob/main/BlackHatMEA/2025/Qualification/Web/Go_Brr/solution.py) in my BlackHat MEA 2025 qualification writeups. The code excerpts above are shortened to show the relevant checks.

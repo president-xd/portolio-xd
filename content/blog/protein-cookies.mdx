@@ -1,0 +1,76 @@
+## Read the cookie before attacking it
+
+Protein Cookies puts login state in a cookie named `login_info`. The cookie has two parts separated by a dot. The first is Base64-encoded data. The second is a Base64-encoded hexadecimal SHA-512 digest.
+
+For a guest, the data looks like this:
+
+```text
+username=guest&isLoggedIn=False
+```
+
+Changing `False` to `True` is not enough. The server checks the digest before it trusts the data. The question is how that digest is made.
+
+## A hash used as an authentication check
+
+The challenge generates a 16-byte secret and signs a payload by putting that secret directly in front of it:
+
+```python
+secret = os.urandom(16)
+
+def create(payload, secret=secret):
+    digest = hashlib.sha512(secret + payload).hexdigest()
+    return base64.b64encode(digest)
+```
+
+This excerpt follows the Python 2 code in the challenge. Base64 only changes the representation. It does not hide the digest or make the construction safer.
+
+SHA-512 processes data in blocks and carries an internal state between them. Its full digest exposes the final state. With that state and the length of the original input, a length extension attack can continue hashing additional data without knowing the secret.
+
+<Callout kind="note" title="No secret recovery is needed">
+The attack does not find the secret. It calculates a valid digest for a longer message that starts with the original secret and payload, followed by padding and new data.
+</Callout>
+
+## Extend the message
+
+The repository solution has a SHA-512 implementation that can accept an existing state and bit count. It decodes the digest, calculates the padding for a 16-byte secret plus the original message, and continues hashing this suffix:
+
+```text
+&isLoggedIn=True
+```
+
+The resulting message has this structure:
+
+```text
+original payload || SHA-512 padding || &isLoggedIn=True
+```
+
+The attacker sends the longer message and its new digest back in the same cookie format. The server hashes the real secret followed by that message. Because the padding and continued state line up, the digest can match.
+
+The secret length matters for the padding calculation. Here, the challenge source tells us that it is 16 bytes. The long SHA-512 implementation in the solution handles the mechanics; the important idea is continuing from the visible digest.
+
+## Why the second value wins
+
+A valid digest alone does not explain the login change. The last piece is the way the application reads the payload after validation:
+
+```python
+return {
+    k: v[-1]
+    for k, v in urlparse.parse_qs(decoded_payload).items()
+}.get('isLoggedIn', '') == 'True'
+```
+
+This shortened excerpt keeps the relevant parsing rule. `parse_qs` collects repeated parameters into lists, and `v[-1]` selects the final value. The appended `isLoggedIn=True` comes after the original value, so it is the one the application uses.
+
+The solution combines two details: a hash construction that allows extension, and a parser that lets the appended login state take effect. The accepted cookie gives access to `/program`, where the challenge returns `flag.pdf`.
+
+## What to change
+
+<Callout kind="fix" title="Use HMAC for message authentication">
+Use a standard HMAC implementation instead of hashing a secret prefix yourself. For web sessions, a well-maintained session library is a better starting point than a custom cookie format.
+</Callout>
+
+The parsing rules also deserve attention. Reject duplicate security-sensitive fields and keep authorization decisions in trusted server state. That avoids relying on whichever value happens to appear last.
+
+## Source files
+
+The [cookie implementation](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/protein_cookies/challenge/application/models.py), [protected route](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/protein_cookies/challenge/application/blueprints/routes.py), and [complete solution](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/protein_cookies/solution.py) are available in my Writeups repository.

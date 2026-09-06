@@ -1,0 +1,10 @@
+export const disclosures = [
+  {slug:'mcp-shell-server',id:'CVE-2026-85735',title:'When an allowed command can run anything',product:'mcp-shell-server',description:'Git configuration options bypassed the command allowlist, allowing code to run with the server’s permissions.',severity:'High',score:null,date:'July 18, 2026',isoDate:'2026-07-18',tags:['Command injection','MCP security'],patched:'1.1.2',source:'https://github.com/tumf/mcp-shell-server/security/advisories/GHSA-56qh-7rgp-wfgr'},
+  {slug:'aperisolve',id:'CVE-2026-77336',title:'A tiny PNG with a very expensive repair',product:'AperiSolve',description:'An unbounded search in PNG repair let a small upload keep a worker busy and delay other analysis jobs.',severity:'Moderate',score:'5.3',date:'July 11, 2026',isoDate:'2026-07-11',tags:['Denial of service','File processing'],patched:'3.4.2',source:'https://github.com/Zeecka/AperiSolve/security/advisories/GHSA-f7j8-f987-jw98'},
+] as const;
+
+export const posts = [
+  {slug:'go-brr',title:'Go Brr: when two parsers disagree',description:'A JSON request, an XML parser, and an admin field that should never have been set.',category:'Web security',event:'BlackHat MEA 2025',color:'violet',readTime:'4 min read',symbol:'{ } → < >',source:'https://github.com/president-xd/Writeups/tree/main/BlackHatMEA/2025/Qualification/Web/Go_Brr'},
+  {slug:'the-last-dance',title:'The Last Dance: one stream, two secrets',description:'How reusing a ChaCha20 nonce exposes the flag through a known message.',category:'Cryptography',event:'Hack The Box',color:'blue',readTime:'4 min read',symbol:'C ⊕ P = K',source:'https://github.com/president-xd/Writeups/tree/main/HTB/Challenges/Crypto/the-last-dance'},
+  {slug:'protein-cookies',title:'Protein Cookies: a hash is not a signature',description:'Following a session cookie from a SHA-512 digest to a length extension attack.',category:'Web & crypto',event:'Hack The Box',color:'mint',readTime:'5 min read',symbol:'H(s ∥ m)',source:'https://github.com/president-xd/Writeups/tree/main/HTB/Challenges/Crypto/protein_cookies'},
+] as const;

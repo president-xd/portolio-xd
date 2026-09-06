@@ -1,0 +1,30 @@
+<FactGrid>
+  <Fact label="Severity">High</Fact>
+  <Fact label="Affected">1.1.1 and earlier</Fact>
+  <Fact label="Patched">1.1.2</Fact>
+  <Fact label="Credit">Reporter</Fact>
+</FactGrid>
+
+## What went wrong
+
+The server allowed Git commands but missed configuration options that can start other programs. A caller could cross the command allowlist and run code with the server process’s permissions.
+
+<Callout kind="warning" title="CVE-2026-85735">
+The published report is also tracked as **GHSA-56qh-7rgp-wfgr** and credits **president-xd** as the reporter.
+</Callout>
+
+## The important detail
+
+The command executor did not need a shell for this to happen. The gap was in the argument checks: Git itself supports configuration values that launch external commands.
+
+That makes the distinction useful when reviewing a command runner. Checking the program name alone does not cover everything that program can do.
+
+## The fix
+
+<Callout kind="fix" title="Upgrade to 1.1.2 or later">
+The advisory lists version **1.1.2** as patched. Check the original report for the affected configuration and full technical details.
+</Callout>
+
+## Source
+
+[Read the published advisory and reporter credit](https://github.com/tumf/mcp-shell-server/security/advisories/GHSA-56qh-7rgp-wfgr).

@@ -1,0 +1,30 @@
+<FactGrid>
+  <Fact label="CVE">CVE-2026-77336</Fact>
+  <Fact label="CVSS 3.1">5.3 / Moderate</Fact>
+  <Fact label="Affected">3.4.1 and earlier</Fact>
+  <Fact label="Fixed in">3.4.2</Fact>
+</FactGrid>
+
+## What went wrong
+
+AperiSolve’s PNG repair code could spend too long searching for a valid repair. An unauthenticated upload could occupy a worker and delay analysis for other users.
+
+## Why a small file mattered
+
+The repair tried combinations of possible byte positions. The file controlled how large that search became. A small input could therefore create a lot of work.
+
+<Callout kind="note" title="The impact was availability">
+The advisory reports no confidentiality or integrity impact. Request limits and the job timeout reduce the impact, but do not remove the expensive search.
+</Callout>
+
+## The fix
+
+<Callout kind="fix" title="Fixed in version 3.4.2">
+The remediation limits the search before it begins and adds a short time budget. Self-hosted installations should upgrade.
+</Callout>
+
+The advisory’s package summary says “None” under patched versions, while its remediation section explicitly identifies **3.4.2** as the fix. The version above follows that remediation section.
+
+## Source
+
+[Read the original advisory, remediation, and reporter credit](https://github.com/Zeecka/AperiSolve/security/advisories/GHSA-f7j8-f987-jw98).

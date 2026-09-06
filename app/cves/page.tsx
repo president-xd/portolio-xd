@@ -1,0 +1,4 @@
+import type { Metadata } from 'next';
+import { DisclosureList } from '@/components/content-cards';
+export const metadata:Metadata={title:'CVEs & disclosures',description:'Published vulnerability reports credited to Mohsin Lashari, including CVE-2026-77336 and a command allowlist bypass in mcp-shell-server.'};
+export default function CVEs(){return <main id="main" className="container index-page"><div className="eyebrow section-label">RESEARCH / DISCLOSURES</div><h1>CVEs &amp;<br/><span>disclosures.</span></h1><div className="index-intro"><p>Small details can have a big impact. These are the vulnerabilities I’ve reported, with the context and fixes in one place.</p><div className="count-block"><strong>02</strong><span>Published reports</span></div></div><DisclosureList/><p className="index-note">Two published CVEs. Both advisories credit president-xd as the reporter.</p></main>}
