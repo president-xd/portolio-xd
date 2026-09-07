@@ -5,19 +5,21 @@
   <Fact label="Fixed in">3.4.2</Fact>
 </FactGrid>
 
-## What went wrong
+## Summary
 
-AperiSolve’s PNG repair code could spend too long searching for a valid repair. An unauthenticated upload could occupy a worker and delay analysis for other users.
+AperiSolve’s PNG repair routine performs an unbounded search on uploaded data. Unauthenticated uploads can occupy workers and delay analysis jobs.
 
-## Why a small file mattered
+## Technical details
 
-The repair tried combinations of possible byte positions. The file controlled how large that search became. A small input could therefore create a lot of work.
+The repair routine tests combinations of byte positions. Attacker-controlled file content determines the search size, allowing a small file to trigger excessive processing.
 
-<Callout kind="note" title="The impact was availability">
+## Impact
+
+<Callout kind="note" title="Availability impact">
 The advisory reports no confidentiality or integrity impact. Request limits and the job timeout reduce the impact, but do not remove the expensive search.
 </Callout>
 
-## The fix
+## Remediation
 
 <Callout kind="fix" title="Fixed in version 3.4.2">
 The remediation limits the search before it begins and adds a short time budget. Self-hosted installations should upgrade.

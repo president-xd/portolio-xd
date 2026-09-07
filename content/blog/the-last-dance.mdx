@@ -1,6 +1,6 @@
-## The clue is in the setup
+## Overview
 
-The Last Dance uses ChaCha20 to encrypt a message and a flag. The cipher itself is not the weak point. The challenge starts a fresh cipher instance for each message but gives both instances the same key and nonce.
+The Last Dance is a Hack The Box cryptography challenge. It encrypts a known message and a flag using separate ChaCha20 instances with the same key and nonce. This repeats the keystream and allows plaintext recovery.
 
 The source generates one key and one nonce, then passes them into both encryption calls:
 
@@ -19,11 +19,11 @@ def encryptMessage(message, key, nonce):
     return cipher.encrypt(message)
 ```
 
-Both messages therefore begin at the same point in the same keystream. That is the opening we need.
+Both messages begin at the same position in the same keystream.
 
-## What a keystream does
+## Cryptographic weakness
 
-A stream cipher combines plaintext with a stream of bytes using XOR. Think of XOR as an operation that undoes itself when applied twice with the same value.
+A stream cipher combines plaintext and keystream bytes using XOR. Applying XOR again with the same value reverses the operation.
 
 ```text
 ciphertext = plaintext XOR keystream
@@ -31,13 +31,13 @@ keystream  = ciphertext XOR plaintext
 plaintext  = ciphertext XOR keystream
 ```
 
-The challenge includes the full plaintext of the ordinary message in its source. It also provides that message’s ciphertext. With both pieces available, we can recover the corresponding keystream bytes directly.
+The challenge provides both the ordinary message and its ciphertext. XORing them recovers the corresponding keystream bytes.
 
-<Callout kind="note" title="We are not recovering the key">
-The solution recovers bytes from one keystream. It does not reveal the ChaCha20 key or let us decrypt messages encrypted under a different nonce.
+<Callout kind="note" title="Recovery scope">
+The solution recovers one keystream segment. The ChaCha20 key remains unknown, and messages encrypted with a different nonce are not covered.
 </Callout>
 
-## Recover the overlapping bytes
+## Solution
 
 The solution converts the supplied ciphertexts from hexadecimal to bytes. It then XORs the known message with its ciphertext:
 
@@ -57,24 +57,24 @@ print(flag.decode())
 
 The first loop removes the known plaintext, leaving the keystream. The second removes that same keystream from the flag ciphertext.
 
-The length matters. `zip` stops at the shorter input, so this method only reveals bytes covered by the known plaintext. In this challenge, the known message is long enough to cover the whole flag.
+`zip` stops at the shorter input. Recovery is therefore limited to bytes covered by the known plaintext. The supplied message is long enough to recover the full flag.
 
-The recovered output is:
+## Result
 
 ```text
 HTB{und3r57AnD1n9_57R3aM_C1PH3R5_15_51mPl3_a5_7Ha7}
 ```
 
-## Why the random key did not help
+## Remediation
 
-The key was randomly generated. The problem was using the same key and nonce again from the beginning. A strong cipher cannot compensate for that repeated input.
+Use a unique nonce for each encryption under the same key. Random key generation does not prevent keystream reuse when both the key and nonce are repeated.
 
-The nonce does not need to be secret. It needs to be used correctly. For a given key, each separate encryption must use a nonce that has not already been used with that key.
+The nonce can be stored alongside the ciphertext. Its uniqueness under the key is the security requirement.
 
-<Callout kind="fix" title="Make nonce handling part of the design">
+<Callout kind="fix" title="Nonce management">
 Use an established authenticated encryption API, give each message a unique nonce under its key, and store the nonce with the ciphertext. Authentication is useful too, but it does not make nonce reuse safe.
 </Callout>
 
 ## Source files
 
-The [challenge source](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/the-last-dance/source.py) and [solution](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/the-last-dance/solution.py) are in my Writeups repository. This explanation follows the same XOR recovery used by that solution.
+[Challenge source](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/the-last-dance/source.py) · [Solution script](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/the-last-dance/solution.py)

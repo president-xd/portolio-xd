@@ -1,6 +1,6 @@
-## Read the cookie before attacking it
+## Overview
 
-Protein Cookies puts login state in a cookie named `login_info`. The cookie has two parts separated by a dot. The first is Base64-encoded data. The second is a Base64-encoded hexadecimal SHA-512 digest.
+Protein Cookies is a Hack The Box challenge involving a forged login cookie. The application stores login state in `login_info`, with Base64-encoded data and a Base64-encoded hexadecimal SHA-512 digest separated by a dot.
 
 For a guest, the data looks like this:
 
@@ -8,9 +8,9 @@ For a guest, the data looks like this:
 username=guest&isLoggedIn=False
 ```
 
-Changing `False` to `True` is not enough. The server checks the digest before it trusts the data. The question is how that digest is made.
+The server validates the digest before accepting the login state. Directly editing the payload causes this validation to fail.
 
-## A hash used as an authentication check
+## Signature construction
 
 The challenge generates a 16-byte secret and signs a payload by putting that secret directly in front of it:
 
@@ -26,11 +26,11 @@ This excerpt follows the Python 2 code in the challenge. Base64 only changes the
 
 SHA-512 processes data in blocks and carries an internal state between them. Its full digest exposes the final state. With that state and the length of the original input, a length extension attack can continue hashing additional data without knowing the secret.
 
-<Callout kind="note" title="No secret recovery is needed">
-The attack does not find the secret. It calculates a valid digest for a longer message that starts with the original secret and payload, followed by padding and new data.
+<Callout kind="note" title="Length extension">
+The exposed digest allows calculation of a valid digest for an extended message. The secret remains unknown.
 </Callout>
 
-## Extend the message
+## Solution
 
 The repository solution has a SHA-512 implementation that can accept an existing state and bit count. It decodes the digest, calculates the padding for a 16-byte secret plus the original message, and continues hashing this suffix:
 
@@ -46,11 +46,11 @@ original payload || SHA-512 padding || &isLoggedIn=True
 
 The attacker sends the longer message and its new digest back in the same cookie format. The server hashes the real secret followed by that message. Because the padding and continued state line up, the digest can match.
 
-The secret length matters for the padding calculation. Here, the challenge source tells us that it is 16 bytes. The long SHA-512 implementation in the solution handles the mechanics; the important idea is continuing from the visible digest.
+Padding must account for the secret’s length. The challenge source sets this length to 16 bytes. The solution resumes SHA-512 with the recovered state and the correct processed bit count.
 
-## Why the second value wins
+## Duplicate parameter handling
 
-A valid digest alone does not explain the login change. The last piece is the way the application reads the payload after validation:
+After signature validation, the application parses the payload with this rule:
 
 ```python
 return {
@@ -61,16 +61,18 @@ return {
 
 This shortened excerpt keeps the relevant parsing rule. `parse_qs` collects repeated parameters into lists, and `v[-1]` selects the final value. The appended `isLoggedIn=True` comes after the original value, so it is the one the application uses.
 
-The solution combines two details: a hash construction that allows extension, and a parser that lets the appended login state take effect. The accepted cookie gives access to `/program`, where the challenge returns `flag.pdf`.
+## Result
 
-## What to change
+The extended cookie passes signature validation. The appended login value grants access to `/program`, which returns `flag.pdf`.
+
+## Remediation
 
 <Callout kind="fix" title="Use HMAC for message authentication">
 Use a standard HMAC implementation instead of hashing a secret prefix yourself. For web sessions, a well-maintained session library is a better starting point than a custom cookie format.
 </Callout>
 
-The parsing rules also deserve attention. Reject duplicate security-sensitive fields and keep authorization decisions in trusted server state. That avoids relying on whichever value happens to appear last.
+Reject duplicate security-sensitive fields. Keep authorization decisions in trusted server state rather than accepting the last value in a query string.
 
 ## Source files
 
-The [cookie implementation](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/protein_cookies/challenge/application/models.py), [protected route](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/protein_cookies/challenge/application/blueprints/routes.py), and [complete solution](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/protein_cookies/solution.py) are available in my Writeups repository.
+[Cookie implementation](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/protein_cookies/challenge/application/models.py) · [Protected route](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/protein_cookies/challenge/application/blueprints/routes.py) · [Complete solution](https://github.com/president-xd/Writeups/blob/main/HTB/Challenges/Crypto/protein_cookies/solution.py)
