@@ -1,5 +1,7 @@
 import { ArrowUpRight, ArrowDown, GitBranch as Github, Crosshair } from 'lucide-react';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
+import { ContentCount } from '@/components/content-count';
+import { projects, disclosures, posts } from '@/lib/content';
 import Image from 'next/image';
 import { DisclosureList, BlogCards } from '@/components/content-cards';
 import { ProjectsGrid } from '@/components/projects-grid';
@@ -14,9 +16,9 @@ export default function Home() {
       </div>
       <div className="hero-bottom"><span><i className="red-dot"/> Penetration testing &amp; red teaming</span><span>Python · C++ · Rust</span><span>Jamshoro, Pakistan <span className="muted">↗</span></span></div>
     </section>
-    <section className="section container" id="projects"><div className="section-heading"><div><div className="eyebrow section-label">01 / OPEN SOURCE</div><h2>Projects<span>.</span></h2></div><a className="text-link" href="https://github.com/president-xd?tab=repositories" target="_blank" rel="noreferrer">All repositories <ArrowUpRight size={17}/></a></div><ProjectsGrid/></section>
-    <section className="section container" id="cves"><div className="section-heading"><div><div className="eyebrow section-label">02 / SECURITY RESEARCH</div><h2>CVEs &amp; disclosures<span>.</span></h2></div><Link className="text-link" href="/cves">All disclosures <ArrowUpRight size={17}/></Link></div><DisclosureList/></section>
-    <section className="section container" id="blog"><div className="section-heading"><div><div className="eyebrow section-label">03 / BLOG</div><h2>Technical write-ups<span>.</span></h2></div><Link className="text-link" href="/blog">All posts <ArrowUpRight size={17}/></Link></div><BlogCards/></section>
+    <section className="section container" id="projects"><div className="section-heading"><div><div className="eyebrow section-label">01 / OPEN SOURCE</div><h2>Projects<span>.</span> <ContentCount count={projects.length} label="projects" className="section-count" /></h2></div><a className="text-link" href="https://github.com/president-xd?tab=repositories" target="_blank" rel="noreferrer">All repositories <ArrowUpRight size={17}/></a></div><ProjectsGrid/></section>
+    <section className="section container" id="cves"><div className="section-heading"><div><div className="eyebrow section-label">02 / SECURITY RESEARCH</div><h2>CVEs &amp; disclosures<span>.</span> <ContentCount count={disclosures.length} label="CVEs" className="section-count" /></h2></div><Link className="text-link" href="/cves">All disclosures <ArrowUpRight size={17}/></Link></div><DisclosureList/></section>
+    <section className="section container" id="blog"><div className="section-heading"><div><div className="eyebrow section-label">03 / BLOG</div><h2>Technical write-ups<span>.</span> <ContentCount count={posts.length} label="blog posts" className="section-count" /></h2></div><Link className="text-link" href="/blog">All posts <ArrowUpRight size={17}/></Link></div><BlogCards/></section>
     <section className="section container about-section" id="about"><div><div className="eyebrow section-label">04 / PROFILE</div><h2>About<span>.</span></h2></div><div className="about-copy"><p>I’m Mohsin Mukhtiar Lashari, also known as president-xd. My focus is penetration testing and red teaming.</p><p>My work includes security tool development, reverse engineering, and vulnerability research. I use Python, C++, and Rust, and publish CTF solutions and technical reports.</p><a className="text-link" href="https://github.com/president-xd" target="_blank" rel="noreferrer">GitHub profile <ArrowUpRight size={17}/></a></div></section>
   </main>;
 }

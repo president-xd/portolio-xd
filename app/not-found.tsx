@@ -1,2 +1,2 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 export default function NotFound(){return <main id="main" className="container index-page"><div className="eyebrow section-label">404 / NOTHING HERE</div><h1>This path<br/><span>ends here.</span></h1><p className="not-found-copy">The page may have moved. Head back to the homepage or browse the latest write-ups.</p><div className="hero-actions"><Link className="button primary" href="/">Back home ↗</Link><Link className="text-link" href="/blog">Read the blog ↗</Link></div></main>}

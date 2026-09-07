@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import { ArrowUpRight, ArrowRight } from 'lucide-react';
 import { disclosures, posts } from '@/lib/content';
 
