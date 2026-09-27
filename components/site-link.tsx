@@ -1,7 +1,8 @@
 import type { ComponentPropsWithoutRef } from 'react';
+import Link from 'next/link';
 
-// Use normal document navigation. The installed Vinext client router throws
-// during Link prefetch and click handling in the production build.
+// Next.js keeps page transitions local. Avoid prefetching every long article
+// just because its card appears in the directory.
 export function SiteLink({children, ...props}:ComponentPropsWithoutRef<'a'>) {
-  return <a {...props}>{children}</a>;
+  return <Link {...props} href={props.href || '/'} prefetch={false}>{children}</Link>;
 }
